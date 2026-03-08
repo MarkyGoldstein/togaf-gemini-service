@@ -16,6 +16,7 @@ import (
 type Request struct {
 	CompanyName string `json:"company_name"`
 	Industry   string `json:"industry"`
+	Website    string `json:"website,omitempty"`
 	Context    string `json:"context,omitempty"`
 }
 
@@ -26,9 +27,14 @@ type Response struct {
 }
 
 // TOGAFPrompt generates the prompt for TOGAF analysis
-func TOGAFPrompt(companyName, industry string) string {
+func TOGAFPrompt(companyName, industry, website string) string {
+	websiteInfo := ""
+	if website != "" {
+		websiteInfo = fmt.Sprintf("\nCompany website: %s", website)
+	}
+	
 	return fmt.Sprintf(`You are a TOGAF enterprise architecture expert specializing in manufacturing and industrial companies.
-Generate a detailed TOGAF analysis for %s, a company in the %s industry.
+Generate a detailed TOGAF analysis for %s, a company in the %s industry.%s
 
 Include the following sections with substantial detail:
 1. Company Overview - Industry, headquarters, employees, website, TOGAF maturity level
@@ -46,7 +52,7 @@ Include the following sections with substantial detail:
 6. Recommendations - at least 5 actionable items
 
 Format as detailed markdown. Be specific to %s - do not use generic placeholders. Include real-world examples where applicable.
-`, companyName, industry, companyName)
+`, companyName, industry, websiteInfo, companyName)
 }
 
 func main() {
@@ -56,7 +62,7 @@ func main() {
 	}
 
 	http.HandleFunc("/health", healthHandler)
-	http.HandleFunc("/analyze", analyzeHandler(apiKey))
+	http.HandleFunc("/togafanalyze", analyzeHandler(apiKey))
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -90,7 +96,7 @@ func analyzeHandler(apiKey string) http.HandlerFunc {
 			return
 		}
 
-		analysis, err := callGemini(apiKey, req.CompanyName, req.Industry)
+		analysis, err := callGemini(apiKey, req.CompanyName, req.Industry, req.Website)
 		if err != nil {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(Response{Error: err.Error()})
@@ -102,10 +108,10 @@ func analyzeHandler(apiKey string) http.HandlerFunc {
 	}
 }
 
-func callGemini(apiKey, companyName, industry string) (string, error) {
+func callGemini(apiKey, companyName, industry, website string) (string, error) {
 	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=%s", apiKey)
 
-	prompt := TOGAFPrompt(companyName, industry)
+	prompt := TOGAFPrompt(companyName, industry, website)
 
 	requestBody := map[string]interface{}{
 		"contents": []map[string]interface{}{
