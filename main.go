@@ -109,7 +109,7 @@ func analyzeHandler(apiKey string) http.HandlerFunc {
 }
 
 func callGemini(apiKey, companyName, industry, website string) (string, error) {
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=%s", apiKey)
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=%s", apiKey)
 
 	prompt := TOGAFPrompt(companyName, industry, website)
 
